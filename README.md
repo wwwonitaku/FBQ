@@ -6,12 +6,12 @@
 
 Tạo một Spreadsheet mới. Apps Script tự tạo bốn tab và tiêu đề khi chạy lần đầu:
 
-- `Account`: `uid, username, password, name, balance, locked, banned, createdAt`
-- `Tasks`: `id, ownerUid, title, url, action, reward, slots, durationHours, createdAt, expiresAt, status, updatedAt`
-- `Submissions`: `id, taskId, workerUid, status, evidence, note, createdAt, completedAt, disputeReason, disputedAt, resolvedAt, reason`
+- `Account`: `uid, username, password, name, balance, locked, banned, banReason, timestamp`
+- `Tasks`: `id, uid, title, url, action, reward, slots, durationHours, createdAt, expiresAt, status, updatedAt` (`uid` là chủ nhiệm vụ)
+- `Submissions`: `id, taskId, wid, status, evidence, note, createdAt, completedAt, disputeReason, disputedAt, resolvedAt, reason` (`wid` là UID người làm)
 - `Ledger`: `id, uid, type, amount, taskId, submissionId, createdAt`
 
-Mật khẩu lưu dưới dạng hash scrypt có salt. `balance` là xu khả dụng, `locked` là xu đang treo. Tạo nhiệm vụ sẽ chuyển `reward × slots` từ `balance` sang `locked`. Duyệt lượt trả thưởng từ `locked`; phần slot chưa có lượt sẽ hoàn lại khi hết hạn. Lượt đã bấm gửi hoàn thành nhưng chưa được chủ xác nhận sẽ tự được duyệt khi nhiệm vụ hết hạn. Lượt chỉ mới nhận nhưng chưa gửi hoàn thành không được trả xu.
+Mật khẩu lưu dưới dạng hash scrypt có salt. `uid` tài khoản là số tăng dần duy nhất; `username` không phân biệt hoa thường và phải duy nhất. `timestamp` là thời điểm tạo tài khoản dạng Unix milliseconds. `balance` là xu khả dụng, `locked` là xu đang treo. Tạo nhiệm vụ sẽ chuyển `reward × slots` từ `balance` sang `locked`. Duyệt lượt trả thưởng từ `locked`; phần slot chưa có lượt sẽ hoàn lại khi hết hạn. Lượt đã bấm gửi hoàn thành nhưng chưa được chủ xác nhận sẽ tự được duyệt khi nhiệm vụ hết hạn. Lượt chỉ mới nhận nhưng chưa gửi hoàn thành không được trả xu.
 
 Tài khoản mới bắt đầu với 0 xu. Để cấp xu ban đầu (ví dụ 100), sửa `balance` của tài khoản trong `Account` và giữ `locked` ở 0. Khi đổi số dư thủ công, hãy đảm bảo Render không đang chạy hoặc khởi động lại service sau khi sửa để tránh ghi đè từ bộ nhớ đang chạy. Đây là thao tác quản trị thủ công; chưa có nạp/rút xu tự động.
 
