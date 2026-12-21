@@ -18,7 +18,7 @@ Tài khoản mới bắt đầu với 0 xu. Để cấp xu ban đầu (ví dụ 
 ## Cài Apps Script
 
 1. Lấy Spreadsheet ID từ URL dạng `https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit`.
-2. Mở **Extensions → Apps Script**, dán `apps-script/Code.gs`.
+2. Mở **Extensions → Apps Script**, dán nội dung từ file Apps Script được lưu riêng trong workspace của ứng dụng. Apps Script source không nằm trong repository backend FBQ.
 3. Điền `SHEET_ID` và một `API_SECRET` dài, ngẫu nhiên.
 4. Chọn **Deploy → New deployment → Web app**, đặt **Execute as: Me**, **Who has access: Anyone**. Chấp thuận quyền Google Sheets khi được hỏi và sao chép URL `/exec`.
 5. Mỗi lần sửa Apps Script, tạo version mới qua **Deploy → Manage deployments → Edit → New version**.
