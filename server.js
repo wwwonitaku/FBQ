@@ -114,7 +114,7 @@ app.post('/api/auth/signup', ready, async (req, res) => {
   if (name.length < 2 || name.length > 60) return res.status(400).json({ error: 'Tên hiển thị cần có từ 2 đến 60 ký tự.' });
   if (password.length < 8 || password.length > 200) return res.status(400).json({ error: 'Mật khẩu cần có ít nhất 8 ký tự.' });
   const key = username.toLowerCase(); if (signupReservations.has(key) || state.accounts.some(a => a.username.toLowerCase() === key)) return res.status(409).json({ error: 'Username đã được sử dụng.' });
-  signupReservations.add(key); try { const a = { uid: nextAccountUid(), username, name, password: await hashPassword(password), balance: 0, locked: 0, banned: false, createdAt: Date.now() }; state.accounts.push(a); state.pendingAccounts.push(a); return res.status(201).json({ token: makeToken(a.uid), account: escPublic(a) }); } finally { signupReservations.delete(key); }
+  signupReservations.add(key); try { const a = { uid: nextAccountUid(), username, name, password: await hashPassword(password), balance: 10, locked: 0, banned: false, createdAt: Date.now() }; state.accounts.push(a); state.pendingAccounts.push(a); return res.status(201).json({ token: makeToken(a.uid), account: escPublic(a) }); } finally { signupReservations.delete(key); }
 });
 app.post('/api/auth/login', ready, async (req, res) => {
   if (!limited(req, res, 'login', 12, 900000)) return;
