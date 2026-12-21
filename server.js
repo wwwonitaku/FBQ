@@ -48,7 +48,7 @@ function nextAccountUid() {
 }
 function money(v) { const n = Number(v); return Number.isSafeInteger(n) ? n : NaN; }
 function escPublic(a) { return { uid: a.uid, username: a.username, name: a.name, balance: a.balance, locked: a.locked, banned: !!a.banned }; }
-function cleanAccount(a) { const timestamp = Number(a.timestamp) || Date.parse(a.timestamp) || 0; return { ...a, uid: String(a.uid || ''), username: String(a.username || ''), name: String(a.name || a.username || ''), password: String(a.password || ''), timestamp, balance: Number(a.balance || 0), locked: Number(a.locked || 0), banned: String(a.banned) === 'true' || a.banned === true }; }
+function cleanAccount(a) { const createdAt = Number(a.createdAt) || Date.parse(a.createdAt) || 0; return { ...a, uid: String(a.uid || ''), username: String(a.username || ''), name: String(a.name || a.username || ''), password: String(a.password || ''), createdAt, balance: Number(a.balance || 0), locked: Number(a.locked || 0), banned: String(a.banned) === 'true' || a.banned === true }; }
 function cleanTask(t) { return { ...t, id: String(t.id || ''), uid: String(t.uid || ''), title: String(t.title || ''), url: String(t.url || ''), action: String(t.action || 'comment'), reward: Number(t.reward || 0), slots: Number(t.slots || 0), durationHours: Number(t.durationHours || 24), createdAt: String(t.createdAt || ''), expiresAt: String(t.expiresAt || ''), status: String(t.status || 'open') }; }
 function cleanSubmission(s) { return { ...s, id: String(s.id || ''), taskId: String(s.taskId || ''), wid: String(s.wid || ''), status: String(s.status || 'pending'), createdAt: String(s.createdAt || ''), evidence: String(s.evidence || ''), note: String(s.note || '') }; }
 function cleanLedger(x) { return { ...x, id: String(x.id || ''), uid: String(x.uid || ''), taskId: String(x.taskId || ''), submissionId: String(x.submissionId || ''), amount: Number(x.amount || 0), type: String(x.type || ''), createdAt: String(x.createdAt || '') }; }
@@ -114,7 +114,7 @@ app.post('/api/auth/signup', ready, async (req, res) => {
   if (name.length < 2 || name.length > 60) return res.status(400).json({ error: 'Tên hiển thị cần có từ 2 đến 60 ký tự.' });
   if (password.length < 8 || password.length > 200) return res.status(400).json({ error: 'Mật khẩu cần có ít nhất 8 ký tự.' });
   const key = username.toLowerCase(); if (signupReservations.has(key) || state.accounts.some(a => a.username.toLowerCase() === key)) return res.status(409).json({ error: 'Username đã được sử dụng.' });
-  signupReservations.add(key); try { const a = { uid: nextAccountUid(), username, name, password: await hashPassword(password), balance: 0, locked: 0, banned: false, timestamp: Date.now() }; state.accounts.push(a); state.pendingAccounts.push(a); return res.status(201).json({ token: makeToken(a.uid), account: escPublic(a) }); } finally { signupReservations.delete(key); }
+  signupReservations.add(key); try { const a = { uid: nextAccountUid(), username, name, password: await hashPassword(password), balance: 0, locked: 0, banned: false, createdAt: Date.now() }; state.accounts.push(a); state.pendingAccounts.push(a); return res.status(201).json({ token: makeToken(a.uid), account: escPublic(a) }); } finally { signupReservations.delete(key); }
 });
 app.post('/api/auth/login', ready, async (req, res) => {
   if (!limited(req, res, 'login', 12, 900000)) return;
