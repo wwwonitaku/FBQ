@@ -6,12 +6,12 @@
 
 Tạo một Spreadsheet mới. Apps Script tự tạo bốn tab và tiêu đề khi chạy lần đầu:
 
-- `Account`: `uid, username, password, name, balance, locked, banned, banReason, createdAt`
-- `Tasks`: `id, uid, title, commentText, url, action, reward, slots, durationHours, createdAt, expiresAt, status, updatedAt` (`uid` là chủ nhiệm vụ; `commentText` là câu mẫu bắt buộc cho nhiệm vụ bình luận)
+- `Account`: `uid, username, password, name, fid, balance, locked, banned, banReason, createdAt`
+- `Tasks`: `id, uid, commentText, url, action, reward, slots, durationHours, createdAt, expiresAt, status, updatedAt` (`uid` là chủ nhiệm vụ; `commentText` là câu mẫu bắt buộc cho nhiệm vụ bình luận)
 - `Submissions`: `id, taskId, wid, status, evidence, note, createdAt, completedAt, disputeReason, disputedAt, resolvedAt, reason` (`wid` là UID người làm)
 - `Ledger`: `id, uid, type, amount, taskId, submissionId, createdAt`
 
-Mật khẩu lưu dưới dạng hash scrypt có salt. `uid` tài khoản là số tăng dần duy nhất; `username` không phân biệt hoa thường và phải duy nhất. `Account.createdAt` lưu thời điểm tạo tài khoản dưới dạng Unix timestamp milliseconds (số). Apps Script sẽ chuyển các giá trị ngày dạng chuỗi cũ sang milliseconds khi đọc Sheet. `balance` là xu khả dụng, `locked` là xu đang treo. Tạo nhiệm vụ sẽ chuyển `reward × slots` từ `balance` sang `locked`. Duyệt lượt trả thưởng từ `locked`; phần slot chưa có lượt sẽ hoàn lại khi hết hạn. Lượt đã bấm gửi hoàn thành nhưng chưa được chủ xác nhận sẽ tự được duyệt khi nhiệm vụ hết hạn. Lượt chỉ mới nhận nhưng chưa gửi hoàn thành không được trả xu.
+Mật khẩu lưu dưới dạng hash scrypt có salt. `uid` tài khoản là số tăng dần duy nhất; `username` không phân biệt hoa thường và phải duy nhất. `Account.createdAt`, thời gian Task và Submission lưu dưới dạng Unix timestamp milliseconds (số). ID Task và Submission là số tăng dần; `taskId` trỏ tới ID Task, còn `wid` trỏ tới UID tài khoản. Apps Script chuyển dữ liệu ngày dạng chuỗi cũ sang milliseconds và đổi ID Task/Submission cũ sang số khi chạy. `balance` là xu khả dụng, `locked` là xu đang treo. Tạo nhiệm vụ sẽ chuyển `reward × slots` từ `balance` sang `locked`. Duyệt lượt trả thưởng từ `locked`; phần slot chưa có lượt sẽ hoàn lại khi hết hạn. Lượt đã bấm gửi hoàn thành nhưng chưa được chủ xác nhận sẽ tự được duyệt khi nhiệm vụ hết hạn. Lượt chỉ mới nhận nhưng chưa gửi hoàn thành không được trả xu.
 
 Tài khoản mới bắt đầu với 0 xu. Để cấp xu ban đầu (ví dụ 100), sửa `balance` của tài khoản trong `Account` và giữ `locked` ở 0. Khi đổi số dư thủ công, hãy đảm bảo Render không đang chạy hoặc khởi động lại service sau khi sửa để tránh ghi đè từ bộ nhớ đang chạy. Đây là thao tác quản trị thủ công; chưa có nạp/rút xu tự động.
 
@@ -42,7 +42,7 @@ Kiểm tra `/api/health`; cần có `loaded: true` và `syncError: null`. Dùng 
 - `POST /api/auth/login` `{username,password}`
 - `GET /api/auth/me`, `GET /api/account` — Bearer token
 - `GET /api/tasks`, `GET /api/tasks?mine=1`
-- `POST /api/tasks` `{title,url,action,reward,slots,durationHours}` — Bearer token
+- `POST /api/tasks` `{url,action,reward,slots,durationHours}` (nhiệm vụ theo dõi tự dùng `Account.fid`) — Bearer token
 - `POST /api/tasks/:id/claim` — người làm nhận lượt
 - `POST /api/submissions/:id/complete` `{evidence,note}` — gửi hoàn thành
 - `POST /api/submissions/:id/decision` `{decision:"approve"}` hoặc `{decision:"dispute",reason}` — chủ nhiệm vụ
@@ -52,7 +52,7 @@ Kiểm tra `/api/health`; cần có `loaded: true` và `syncError: null`. Dùng 
 
 Quản trị kết luận `worker` sẽ trả xu cho người làm và khóa chủ đã báo sai khỏi hệ thống nhiệm vụ. Kết luận `owner` sẽ hoàn xu cho chủ và khóa người làm khỏi nhận nhiệm vụ. Báo cáo của chủ được giữ ở trạng thái tranh chấp cho tới khi admin xử lý.
 
-Nhiệm vụ bình luận cần thêm `commentText` (1–500 ký tự); giao diện bỏ tiêu đề tùy chỉnh, hiện loại nhiệm vụ và câu mẫu. Người làm cần dùng chính xác câu mẫu và gửi minh chứng cho chủ nhiệm vụ xác nhận. Nhiệm vụ theo dõi nhận link hồ sơ Facebook hoặc chỉ username/ID; backend chuẩn hóa thành URL hồ sơ Facebook.
+Nhiệm vụ bình luận cần thêm `commentText` (1–500 ký tự); giao diện bỏ tiêu đề tùy chỉnh, hiện loại nhiệm vụ và câu mẫu. Người làm cần dùng chính xác câu mẫu và gửi minh chứng cho chủ nhiệm vụ xác nhận. Nhiệm vụ theo dõi dùng `Account.fid` của chủ nhiệm vụ làm hồ sơ Facebook đích; điền fid trực tiếp trong Google Sheet trước khi tạo loại nhiệm vụ này.
 
 ## Quy tắc vận hành
 
