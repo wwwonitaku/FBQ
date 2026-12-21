@@ -18,6 +18,6 @@ services:
       - key: ADMIN_SECRET
         sync: false
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: https://cp.ssplay.top
       - key: SYNC_INTERVAL_MS
         value: 300000
