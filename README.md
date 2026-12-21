@@ -7,7 +7,7 @@
 Tạo một Spreadsheet mới. Apps Script tự tạo bốn tab và tiêu đề khi chạy lần đầu:
 
 - `Account`: `uid, username, password, name, balance, locked, banned, banReason, createdAt`
-- `Tasks`: `id, uid, title, url, action, reward, slots, durationHours, createdAt, expiresAt, status, updatedAt` (`uid` là chủ nhiệm vụ)
+- `Tasks`: `id, uid, title, commentText, url, action, reward, slots, durationHours, createdAt, expiresAt, status, updatedAt` (`uid` là chủ nhiệm vụ; `commentText` là câu mẫu bắt buộc cho nhiệm vụ bình luận)
 - `Submissions`: `id, taskId, wid, status, evidence, note, createdAt, completedAt, disputeReason, disputedAt, resolvedAt, reason` (`wid` là UID người làm)
 - `Ledger`: `id, uid, type, amount, taskId, submissionId, createdAt`
 
@@ -51,6 +51,8 @@ Kiểm tra `/api/health`; cần có `loaded: true` và `syncError: null`. Dùng 
 - `POST /api/admin/disputes/:id/resolve` `{result:"worker"|"owner",reason}` — header `X-Admin-Secret`
 
 Quản trị kết luận `worker` sẽ trả xu cho người làm và khóa chủ đã báo sai khỏi hệ thống nhiệm vụ. Kết luận `owner` sẽ hoàn xu cho chủ và khóa người làm khỏi nhận nhiệm vụ. Báo cáo của chủ được giữ ở trạng thái tranh chấp cho tới khi admin xử lý.
+
+Nhiệm vụ bình luận cần thêm `commentText` (1–500 ký tự); giao diện bỏ tiêu đề tùy chỉnh, hiện loại nhiệm vụ và câu mẫu. Người làm cần dùng chính xác câu mẫu và gửi minh chứng cho chủ nhiệm vụ xác nhận.
 
 ## Quy tắc vận hành
 

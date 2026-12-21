@@ -49,7 +49,7 @@ function nextAccountUid() {
 function money(v) { const n = Number(v); return Number.isSafeInteger(n) ? n : NaN; }
 function escPublic(a) { return { uid: a.uid, username: a.username, name: a.name, balance: a.balance, locked: a.locked, banned: !!a.banned }; }
 function cleanAccount(a) { const createdAt = Number(a.createdAt) || Date.parse(a.createdAt) || 0; return { ...a, uid: String(a.uid || ''), username: String(a.username || ''), name: String(a.name || a.username || ''), password: String(a.password || ''), createdAt, balance: Number(a.balance || 0), locked: Number(a.locked || 0), banned: String(a.banned) === 'true' || a.banned === true }; }
-function cleanTask(t) { return { ...t, id: String(t.id || ''), uid: String(t.uid || ''), title: String(t.title || ''), url: String(t.url || ''), action: String(t.action || 'comment'), reward: Number(t.reward || 0), slots: Number(t.slots || 0), durationHours: Number(t.durationHours || 24), createdAt: String(t.createdAt || ''), expiresAt: String(t.expiresAt || ''), status: String(t.status || 'open') }; }
+function cleanTask(t) { return { ...t, id: String(t.id || ''), uid: String(t.uid || ''), title: String(t.title || ''), commentText: String(t.commentText || ''), url: String(t.url || ''), action: String(t.action || 'comment'), reward: Number(t.reward || 0), slots: Number(t.slots || 0), durationHours: Number(t.durationHours || 24), createdAt: String(t.createdAt || ''), expiresAt: String(t.expiresAt || ''), status: String(t.status || 'open') }; }
 function cleanSubmission(s) { return { ...s, id: String(s.id || ''), taskId: String(s.taskId || ''), wid: String(s.wid || ''), status: String(s.status || 'pending'), createdAt: String(s.createdAt || ''), evidence: String(s.evidence || ''), note: String(s.note || '') }; }
 function cleanLedger(x) { return { ...x, id: String(x.id || ''), uid: String(x.uid || ''), taskId: String(x.taskId || ''), submissionId: String(x.submissionId || ''), amount: Number(x.amount || 0), type: String(x.type || ''), createdAt: String(x.createdAt || '') }; }
 async function sheetRequest(method, payload) {
@@ -128,16 +128,16 @@ app.get('/api/tasks', ready, (req, res) => { sweepExpired(); const mine = req.qu
 app.get('/api/tasks/:id', ready, (req, res) => { sweepExpired(); const t = state.tasks.find(x => x.id === req.params.id); if (!t) return res.status(404).json({ error: 'Không tìm thấy nhiệm vụ.' }); res.json({ task: publicTask(t), submissions: state.submissions.filter(s => s.taskId === t.id).map(s => ({ ...s, workerName: state.accounts.find(a => a.uid === s.wid)?.name || 'Tài khoản' })) }); });
 app.post('/api/tasks', ready, auth, (req, res) => {
   if (!limited(req, res, 'task', 20, 3600000)) return;
-  const title = String(req.body?.title || '').trim(), url = String(req.body?.url || '').trim(), action = String(req.body?.action || ''), reward = money(req.body?.reward), slots = money(req.body?.slots), durationHours = money(req.body?.durationHours);
+  const url = String(req.body?.url || '').trim(), action = String(req.body?.action || ''), commentText = String(req.body?.commentText || '').trim(), reward = money(req.body?.reward), slots = money(req.body?.slots), durationHours = money(req.body?.durationHours);
   if (req.user.banned) return res.status(403).json({ error: 'Tài khoản đang bị khóa khỏi hệ thống nhiệm vụ.' });
-  if (title.length < 4 || title.length > 120) return res.status(400).json({ error: 'Tiêu đề cần có 4–120 ký tự.' });
   try { const u = new URL(url); if (!['http:', 'https:'].includes(u.protocol)) throw new Error(); } catch { return res.status(400).json({ error: 'Hãy nhập URL bài viết hợp lệ.' }); }
   if (!['comment', 'share', 'follow'].includes(action)) return res.status(400).json({ error: 'Loại nhiệm vụ không hợp lệ.' });
+  if (action === 'comment' && (commentText.length < 1 || commentText.length > 500)) return res.status(400).json({ error: 'Mẫu bình luận cần có từ 1 đến 500 ký tự.' });
   if (!Number.isSafeInteger(reward) || reward < 1 || reward > 100000 || !Number.isSafeInteger(slots) || slots < 1 || slots > 100000 || !Number.isSafeInteger(durationHours) || durationHours < 1 || durationHours > 24 * 30) return res.status(400).json({ error: 'Xu mỗi lượt, số lượng và thời hạn không hợp lệ.' });
   const budget = reward * slots; if (!Number.isSafeInteger(budget)) return res.status(400).json({ error: 'Ngân sách quá lớn.' });
   if (req.user.balance < budget) return res.status(400).json({ error: `Không đủ xu. Cần treo ${budget} xu.` });
   req.user.balance -= budget; req.user.locked += budget;
-  const now = new Date(), t = { id: uid(), uid: req.user.uid, title, url, action, reward, slots, durationHours, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + durationHours * 3600000).toISOString(), status: 'open' };
+  const now = new Date(), title = ({comment:'Bình luận',share:'Chia sẻ',follow:'Theo dõi'})[action], t = { id: uid(), uid: req.user.uid, title, commentText: action === 'comment' ? commentText : '', url, action, reward, slots, durationHours, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + durationHours * 3600000).toISOString(), status: 'open' };
   state.tasks.push(t); state.pendingTasks.push(t); state.pendingAccounts.push(req.user); ledger(req.user, 'escrow', budget, t.id); res.status(201).json({ task: publicTask(t), account: escPublic(req.user) });
 });
 app.post('/api/tasks/:id/claim', ready, auth, (req, res) => {
