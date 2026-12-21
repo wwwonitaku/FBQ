@@ -99,7 +99,7 @@ function sweepExpired() {
 }
 function publicTask(t) { const owner = state.accounts.find(a => a.uid === t.ownerUid); return { ...t, ownerName: owner?.name || 'Tài khoản', remaining: taskRemaining(t), accepted: state.submissions.filter(s => s.taskId === t.id).length }; }
 
-app.get('/', (_req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/', (_req, res) => res.json({ name: 'Social Task Marketplace API', health: '/api/health' }));
 app.get('/api/health', (_req, res) => res.json({ ok: true, loaded: state.loaded, accounts: state.accounts.length, tasks: state.tasks.length, lastSync: state.lastSync, syncError: state.syncError }));
 app.post('/api/auth/signup', ready, async (req, res) => {
   if (!limited(req, res, 'signup', 5, 3600000)) return;
