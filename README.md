@@ -52,7 +52,7 @@ Kiểm tra `/api/health`; cần có `loaded: true` và `syncError: null`. Dùng 
 
 Quản trị kết luận `worker` sẽ trả xu cho người làm và khóa chủ đã báo sai khỏi hệ thống nhiệm vụ. Kết luận `owner` sẽ hoàn xu cho chủ và khóa người làm khỏi nhận nhiệm vụ. Báo cáo của chủ được giữ ở trạng thái tranh chấp cho tới khi admin xử lý.
 
-Nhiệm vụ bình luận cần thêm `commentText` (1–500 ký tự); giao diện bỏ tiêu đề tùy chỉnh, hiện loại nhiệm vụ và câu mẫu. Người làm cần dùng chính xác câu mẫu và gửi minh chứng cho chủ nhiệm vụ xác nhận.
+Nhiệm vụ bình luận cần thêm `commentText` (1–500 ký tự); giao diện bỏ tiêu đề tùy chỉnh, hiện loại nhiệm vụ và câu mẫu. Người làm cần dùng chính xác câu mẫu và gửi minh chứng cho chủ nhiệm vụ xác nhận. Nhiệm vụ theo dõi nhận link hồ sơ Facebook hoặc chỉ username/ID; backend chuẩn hóa thành URL hồ sơ Facebook.
 
 ## Quy tắc vận hành
 

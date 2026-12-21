@@ -128,10 +128,24 @@ app.get('/api/tasks', ready, (req, res) => { sweepExpired(); const mine = req.qu
 app.get('/api/tasks/:id', ready, (req, res) => { sweepExpired(); const t = state.tasks.find(x => x.id === req.params.id); if (!t) return res.status(404).json({ error: 'Không tìm thấy nhiệm vụ.' }); res.json({ task: publicTask(t), submissions: state.submissions.filter(s => s.taskId === t.id).map(s => ({ ...s, workerName: state.accounts.find(a => a.uid === s.wid)?.name || 'Tài khoản' })) }); });
 app.post('/api/tasks', ready, auth, (req, res) => {
   if (!limited(req, res, 'task', 20, 3600000)) return;
-  const url = String(req.body?.url || '').trim(), action = String(req.body?.action || ''), commentText = String(req.body?.commentText || '').trim(), reward = money(req.body?.reward), slots = money(req.body?.slots), durationHours = money(req.body?.durationHours);
+  let url = String(req.body?.url || '').trim(); const action = String(req.body?.action || ''), commentText = String(req.body?.commentText || '').trim(), reward = money(req.body?.reward), slots = money(req.body?.slots), durationHours = money(req.body?.durationHours);
   if (req.user.banned) return res.status(403).json({ error: 'Tài khoản đang bị khóa khỏi hệ thống nhiệm vụ.' });
-  try { const u = new URL(url); if (!['http:', 'https:'].includes(u.protocol)) throw new Error(); } catch { return res.status(400).json({ error: 'Hãy nhập URL bài viết hợp lệ.' }); }
   if (!['comment', 'share', 'follow'].includes(action)) return res.status(400).json({ error: 'Loại nhiệm vụ không hợp lệ.' });
+  if (action === 'follow') {
+    const raw = url.replace(/^@/, '').trim(), isFacebookUrl = /^(?:https?:\/\/)?(?:www\.|m\.)?facebook\.com\//i.test(raw); let profile;
+    if (isFacebookUrl) {
+      try { profile = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`); } catch {}
+      if (!profile) return res.status(400).json({ error: 'Link hồ sơ Facebook không hợp lệ.' });
+      if (!['facebook.com','www.facebook.com','m.facebook.com'].includes(profile.hostname.toLowerCase())) return res.status(400).json({ error: 'Link theo dõi phải là hồ sơ Facebook.' });
+      const pathPart = profile.pathname.replace(/^\/+|\/+$/g, '');
+      if (pathPart === 'profile.php' && /^\d+$/.test(profile.searchParams.get('id') || '')) url = `https://www.facebook.com/profile.php?id=${profile.searchParams.get('id')}`;
+      else if (/^[A-Za-z0-9._-]{1,100}$/.test(pathPart)) url = `https://www.facebook.com/${pathPart}`;
+      else return res.status(400).json({ error: 'Link hồ sơ Facebook không hợp lệ.' });
+    } else if (/^(?:\d{5,}|[A-Za-z0-9._-]{1,100})$/.test(raw)) url = `https://www.facebook.com/${raw}`;
+    else return res.status(400).json({ error: 'Nhập link hồ sơ Facebook, username hoặc ID hợp lệ.' });
+  } else {
+    try { const u = new URL(url); if (!['http:', 'https:'].includes(u.protocol)) throw new Error(); } catch { return res.status(400).json({ error: 'Hãy nhập URL bài viết hợp lệ.' }); }
+  }
   if (action === 'comment' && (commentText.length < 1 || commentText.length > 500)) return res.status(400).json({ error: 'Mẫu bình luận cần có từ 1 đến 500 ký tự.' });
   if (!Number.isSafeInteger(reward) || reward < 1 || reward > 100000 || !Number.isSafeInteger(slots) || slots < 1 || slots > 100000 || !Number.isSafeInteger(durationHours) || durationHours < 1 || durationHours > 24 * 30) return res.status(400).json({ error: 'Xu mỗi lượt, số lượng và thời hạn không hợp lệ.' });
   const budget = reward * slots; if (!Number.isSafeInteger(budget)) return res.status(400).json({ error: 'Ngân sách quá lớn.' });
